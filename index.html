@@ -1,0 +1,79 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DeviantArt Literature Preview - OAuth</title>
+    <style>
+        body {
+            background: #181818;
+            color: white;
+            font-family: Arial, sans-serif;
+            display: grid;
+            place-items: center;
+            min-height: 90vh;
+            text-align: center;
+        }
+        main {
+            max-width: 420px;
+            padding: 25px;
+        }
+        h2 { color: #05cc47; }
+    </style>
+</head>
+<body>
+<main>
+    <h2>DeviantArt Authentication</h2>
+    <p id="status">Processing authorization...</p>
+</main>
+
+<script>
+(() => {
+    'use strict';
+
+    const status = document.getElementById('status');
+    const params = new URLSearchParams(location.search);
+
+    const code = params.get('code');
+    const state = params.get('state');
+    const error = params.get('error');
+    const errorDescription = params.get('error_description');
+
+    // Remove authorization data from the visible URL.
+    history.replaceState(null, '', location.pathname);
+
+    if (!window.opener) {
+        status.textContent =
+            'Could not contact the original DeviantArt tab. Please close this window and try again.';
+        return;
+    }
+
+    const message = {
+        type: 'DALP_OAUTH_CALLBACK',
+        code: code,
+        state: state,
+        error: error,
+        errorDescription: errorDescription
+    };
+
+    try {
+        window.opener.postMessage(
+            message,
+            'https://www.deviantart.com'
+        );
+
+        status.textContent = error
+            ? 'Authorization was not completed. Returning to DeviantArt...'
+            : 'Authorization response received. Returning to DeviantArt...';
+
+        setTimeout(() => window.close(), 1200);
+
+    } catch (e) {
+        status.textContent =
+            'Unable to communicate with the original tab. Please close this window.';
+    }
+})();
+</script>
+</body>
+</html>
